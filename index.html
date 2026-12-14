@@ -83,7 +83,7 @@
     .status.error { color: #9c3428; }
     .privacy { padding: 0 clamp(20px, 5vw, 40px) 25px; color: #55706a; font-size: 13px; }
     .privacy strong { color: #35554f; }
-    @media (max-width: 600px) { .shell { padding: 10px 8px 28px; } .card { border-radius: 19px; } header { padding-top: 22px; } main { min-height: 320px; } .contact-grid, .paired { grid-template-columns: 1fr; } .nav .btn { flex: 1; } }
+.print-actions { margin: 18px 0 24px; } @media print { @page { margin: 18mm; } body { background: #fff; color: #183a38; } .shell { width: 100%; margin: 0; padding: 0; } .card { border: 0; border-radius: 0; box-shadow: none; } header { padding: 0 0 18px; background: none; } h1, .lede, .progress-meta, .track, .nav, .privacy, .section, .notice, .print-actions { display: none !important; } main { min-height: 0; padding: 0; } .insight { break-inside: avoid; border: 1px solid #cbded8; background: #fff !important; margin: 10px 0; } .result-title { font-size: 26pt; } } @media (max-width: 600px) { .shell { padding: 10px 8px 28px; } .card { border-radius: 19px; } header { padding-top: 22px; } main { min-height: 320px; } .contact-grid, .paired { grid-template-columns: 1fr; } .nav .btn { flex: 1; } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
   </style>
 </head>
@@ -241,7 +241,7 @@
       <div class="insight pattern"><h3>What may contribute</h3><p>${state.causes.join(' · ')}</p><p style="margin-top:7px"><strong>Staff workaround:</strong> ${state.workarounds.join(' · ')}</p></div>
       <div class="insight pattern"><h3>Frequency and impact</h3><p>${state.frequency} · ${state.impact}</p></div>
       <div class="insight action"><h3>Check this first</h3><p><strong>${d.test}</strong></p><p style="margin-top:7px">${d.why}</p></div>
-      <section class="section" aria-labelledby="feedback-title">
+      <div class="print-actions"><button class="btn btn-secondary" type="button" id="printResult">Print or save as PDF</button></div> <section class="section" aria-labelledby="feedback-title">
         <h3 id="feedback-title">Was this result useful?</h3>
         <p>Your feedback helps improve this checkup.</p>
         <div class="feedback-row">${[['Yes', '👍 Yes'], ['Somewhat', '😐 Somewhat'], ['No', '👎 Not really']].map(([v, label]) => `<button class="feedback" type="button" data-useful="${v}" aria-pressed="${state.useful === v}">${label}</button>`).join('')}</div>
@@ -302,7 +302,7 @@
       state.useful = button.dataset.useful;
       document.querySelectorAll('[data-useful]').forEach(item => item.setAttribute('aria-pressed', String(item.dataset.useful === state.useful)));
     }));
-    const comment = document.getElementById('comment');
+    document.getElementById('printResult').addEventListener('click', () => window.print()); const comment = document.getElementById('comment');
     comment.addEventListener('input', () => { state.comment = comment.value; });
     document.getElementById('sendAnonymous').addEventListener('click', () => submit('anonymous'));
     document.getElementById('sendContact').addEventListener('click', () => submit('contact'));

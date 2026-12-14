@@ -1,17 +1,375 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pet-Care Business Checkup V0.3</title><style>
-:root{--t:#176f68;--ink:#17383c;--muted:#667b7e;--line:#c9dcda;--bg:#f4f8f7}*{box-sizing:border-box}body{margin:0;padding:16px;background:var(--bg);font:15px Arial,sans-serif;color:var(--ink)}.app{max-width:720px;margin:auto;background:#fff;border:1px solid #d8e8e5;border-radius:20px;overflow:hidden;box-shadow:0 12px 34px #144b481a}header{padding:22px;background:linear-gradient(120deg,#edf9f6,#fff8e9)}h1{margin:6px 0;font-size:27px}.eyebrow,.label{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--t)}.barwrap{height:6px;background:#e4eeec;border-radius:99px;margin-top:16px}.bar{height:100%;width:8%;background:var(--t);transition:.2s}.body{padding:22px}.q{font-size:21px;font-weight:750;margin:0 0 5px}.hint,.small{color:var(--muted);font-size:13px}.opt{display:flex;width:100%;align-items:center;gap:8px;padding:13px;margin:8px 0;border:1.5px solid var(--line);border-radius:12px;background:#fff;text-align:left;cursor:pointer}.opt.sel{background:#dff5ef;border-color:var(--t);font-weight:700}.mark{margin-left:auto}.nav{padding:0 22px 22px;display:flex;justify-content:space-between}.nav button,.btn{padding:11px 15px;border-radius:10px;font-weight:700;cursor:pointer}.back{background:#fff;border:1px solid var(--line)}.next,.btn{background:var(--t);border:0;color:#fff}.next:disabled,.btn:disabled{opacity:.35}.box{padding:14px;border-radius:12px;margin:10px 0}.problem{background:#fff0ea}.cause{background:#fff7dc}.impact{background:#edf5ff}.action{background:#eaf8ef}.feedback{border-top:1px solid #dce9e7;margin-top:18px;padding-top:16px}.feedback-row{display:flex;gap:8px;flex-wrap:wrap}.feedback-btn{padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer}.feedback-btn.sel{background:#dff5ef;border-color:var(--t);font-weight:700}.share{margin-top:14px;padding:14px;border-radius:12px;background:#f5f8f7}textarea,input{width:100%;padding:10px;margin-top:8px;border:1px solid var(--line);border-radius:9px;font:inherit}.comment{border:0;background:none;color:var(--t);font-weight:700;padding:8px 0;cursor:pointer}.contacts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ok{color:#176f68;font-weight:700}.err{color:#a53a2f;font-weight:700}@media(max-width:600px){body{padding:7px}.contacts{grid-template-columns:1fr}}
-</style></head><body><div class="app"><header><div class="eyebrow">PET-CARE BUSINESS CHECKUP</div><h1>🐾 Where is your business losing time?</h1><div class="small">Pinpoint one workflow worth improving.</div><div class="barwrap"><div id="bar" class="bar"></div></div></header><div id="body" class="body"></div><div id="nav" class="nav"></div></div><script>
-const ENDPOINT='https://script.google.com/a/macros/pawsporthq.ca/s/AKfycbwcUX8cT5TxeYA2rF7-NX41fauYxsLKbVqYCx9EtOuCrA3VEaZ3iA4rDU_8K7F4qILS_w/exec';
-const SERVICES={grooming:'✂️ Grooming',boarding:'🏨 Boarding',daycare:'🐕 Daycare',walking:'🦮 Dog Walking',training:'🎓 Training',sitting:'🏠 Pet Sitting'};
-const PROBLEMS={grooming:['No-shows leave empty slots','Rescheduling takes too much time','Grooming instructions are unclear','Pickup timing interrupts the day','Groomer capacity is hard to manage'],boarding:['Pet records are missing at arrival','Care or medication instructions are unclear','Last-minute changes disrupt the stay','Check-in or checkout takes too long','Staff struggle to find pet information'],daycare:['Check-in or checkout gets congested','Booking changes create extra admin','Capacity is difficult to judge','Pet behaviour information is incomplete','Owner communication interrupts staff'],walking:['Schedule changes disrupt routes','Route planning wastes time','Home access instructions cause problems','Pet instructions are unclear','Owner updates take too much time'],training:['Scheduling creates extra admin','Initial pet history is incomplete','Progress notes are hard to maintain','Owner follow-up takes too much time','Instructions are difficult to share'],sitting:['Schedule changes create problems','Home access details cause problems','Pet instructions are unclear','Medication details are incomplete','Owner updates take too much time']};
-let S={step:0,services:[],focus:'',problems:[],problem:'',causes:[],workarounds:[],frequency:'',impact:'',useful:''};
-const body=document.querySelector('#body'),nav=document.querySelector('#nav'),bar=document.querySelector('#bar');
-function opts(items,key,multi=false,limit=99){return items.map(i=>{let v=Array.isArray(i)?i[0]:i,l=Array.isArray(i)?i[1]:i,sel=multi?S[key].includes(v):S[key]===v;return `<button class="opt ${sel?'sel':''}" data-k="${key}" data-v="${v}" data-m="${multi}" data-limit="${limit}"><span>${l}</span><span class="mark">${sel?'✓':''}</span></button>`}).join('')}
-function footer(ok,label='Continue →'){nav.innerHTML=`${S.step?'<button class="back" id="back">Back</button>':'<span></span>'}<button class="next" id="next" ${ok?'':'disabled'}>${label}</button>`;if(S.step)back.onclick=()=>{S.step--;render()};next.onclick=()=>{S.step++;render()}}
-function bind(){document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{let k=b.dataset.k,v=b.dataset.v;if(b.dataset.m==='true'){let lim=+b.dataset.limit;if(!S[k].includes(v)&&S[k].length>=lim)return;S[k]=S[k].includes(v)?S[k].filter(x=>x!==v):[...S[k],v]}else S[k]=v;render()})}
-function causes(){let p=S.problem.toLowerCase();if(/missing|unclear|information|instructions|history/.test(p))return ['Information was never collected','Information exists but is hard to find','Information is spread across messages or systems','Staff record information differently','Information becomes outdated'];if(/no-show|reschedul|booking|schedule/.test(p))return ['Customers change plans late','Reminders are inconsistent','No easy waitlist or replacement process','Scheduling is handled manually','Staff availability complicates changes'];if(/capacity/.test(p))return ['Demand changes quickly','Capacity is tracked manually','Staffing and capacity are not viewed together','Bookings do not show true operational capacity','We rely on staff judgment'];return ['Too many manual steps','Customers use too many channels','Staff use different processes','Software does not fit the workflow','Demand changes faster than we can adjust']}
-function diag(){let c=S.causes.join(' ').toLowerCase(),w=S.workarounds.join(' ').toLowerCase(),d={title:'Operational workflow friction',why:'The process appears to create repeated staff work.',test:'Track each occurrence for five days and note the repeated trigger.'};if(c.includes('never collected'))d={title:'Information is being collected too late',why:'Staff are chasing information after work has already started.',test:'Track what is missing and when it should have been collected.'};else if(c.includes('hard to find'))d={title:'Information exists, but staff cannot reach it quickly',why:'The issue appears to be information location, not lack of information.',test:'Note where missing information is eventually found.'};else if(c.includes('spread across'))d={title:'Pet information is fragmented across channels',why:'Staff are searching several places to complete one task.',test:'Log every place staff search or copy information from.'};else if(c.includes('different'))d={title:'Staff are using inconsistent workflows',why:'Different ways of doing the same task may create gaps.',test:'Have two staff map the same task and compare the steps.'};else if(c.includes('software'))d={title:'Your software may not fit the real workflow',why:'Staff may be compensating with manual work.',test:'List each step performed outside the main system.'};else if(c.includes('waitlist')||c.includes('plans late'))d={title:'Late changes may be creating capacity leakage',why:'Cancelled capacity may not be getting recovered.',test:'Track cancelled slots, refill rate and unused value.'};else if(c.includes('capacity')||c.includes('demand'))d={title:'Capacity depends too much on manual judgment',why:'Demand, staffing and capacity may not be visible together.',test:'Track each manual capacity check or adjustment.'};else if(c.includes('channels'))d={title:'Customer communication is fragmented',why:'Multiple channels may create repeated checking.',test:'Record which channel each interruption arrives through.'};else if(w.includes('ask another staff'))d={title:'Your workflow depends on staff knowledge',why:'Information may live with people rather than the process.',test:'Track each staff-to-staff question needed to complete work.'};return d}
-function payload(type,d){return {submissionType:type,services:S.services.map(x=>SERVICES[x]),focus:SERVICES[S.focus]||'',problems:S.problems,primaryProblem:S.problem,causes:S.causes,workarounds:S.workarounds,frequency:S.frequency,impact:S.impact,diagnosis:d.title,useful:S.useful,comment:(document.querySelector('#note')?.value||'').trim(),businessName:(document.querySelector('#biz')?.value||'').trim(),contactName:(document.querySelector('#name')?.value||'').trim(),email:(document.querySelector('#email')?.value||'').trim()}}
-async function submit(data){const formData=new URLSearchParams();Object.entries(data).forEach(([key,value])=>{formData.append(key,Array.isArray(value)?value.join(' | '):(value??''));});await fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:formData.toString()});return true}
-function render(){bar.style.width=Math.min(100,8+S.step*12)+'%';if(S.step===0){body.innerHTML=`<div class="q">What services do you offer?</div><div class="hint">Choose all that apply.</div>${opts(Object.entries(SERVICES),'services',true)}`;footer(S.services.length);bind();return}if(S.step===1){body.innerHTML=`<div class="q">Which service should we examine?</div><div class="hint">Pick the one causing the most friction.</div>${opts(S.services.map(k=>[k,SERVICES[k]]),'focus')}`;footer(S.focus);bind();return}if(S.step===2){body.innerHTML=`<div class="q">What keeps going wrong?</div><div class="hint">Choose up to 2.</div>${opts(PROBLEMS[S.focus],'problems',true,2)}`;footer(S.problems.length);bind();return}if(S.step===3){if(S.problems.length===1)S.problem=S.problems[0];body.innerHTML=S.problems.length>1?`<div class="q">Which costs you more time?</div>${opts(S.problems,'problem')}`:`<div class="q">What usually causes it?</div><div class="hint">Choose all that apply.</div>${opts(causes(),'causes',true)}`;footer(S.problems.length>1?S.problem:S.causes.length);bind();return}if(S.step===4){if(S.problems.length>1){body.innerHTML=`<div class="q">What usually causes it?</div><div class="hint">Choose all that apply.</div>${opts(causes(),'causes',true)}`;footer(S.causes.length);bind();return}body.innerHTML=`<div class="q">What does staff do?</div><div class="hint">Choose all that apply.</div>${opts(['Call or text the customer','Search messages or another system','Ask another staff member','Re-enter information manually','Delay the task or service','Work around it and continue'],'workarounds',true)}`;footer(S.workarounds.length);bind();return}if(S.step===5&&S.problems.length>1){body.innerHTML=`<div class="q">What does staff do?</div><div class="hint">Choose all that apply.</div>${opts(['Call or text the customer','Search messages or another system','Ask another staff member','Re-enter information manually','Delay the task or service','Work around it and continue'],'workarounds',true)}`;footer(S.workarounds.length);bind();return}let fs=S.problems.length>1?6:5,is=fs+1;if(S.step===fs){body.innerHTML=`<div class="q">How often?</div>${opts(['A few times a month','About once a week','Several times a week','Almost every day'],'frequency')}`;footer(S.frequency);bind();return}if(S.step===is){body.innerHTML=`<div class="q">What's the biggest impact?</div>${opts(['Staff lose time','Customers wait','Other work gets delayed','We lose usable capacity','Owner or manager has to step in','Service quality can suffer'],'impact')}`;footer(S.impact,'Show my diagnosis →');bind();return}let d=diag();body.innerHTML=`<div class="eyebrow">YOUR DIAGNOSIS</div><h2>${d.title}</h2><div class="box problem"><div class="label">Problem</div><strong>${S.problem}</strong></div><div class="box cause"><div class="label">Contributing factors</div><strong>${S.causes.join(' + ')}</strong><div class="small">Workaround: ${S.workarounds.join(' + ')}</div></div><div class="box impact"><div class="label">Impact</div><strong>${S.impact}</strong><div class="small">${S.frequency}</div></div><div class="box action"><div class="label">Check this first</div><strong>${d.test}</strong><p class="small">${d.why}</p></div><div class="feedback"><h3>Was this diagnosis useful?</h3><div class="feedback-row"><button class="feedback-btn" data-f="Yes">👍 Yes</button><button class="feedback-btn" data-f="Somewhat">😐 Somewhat</button><button class="feedback-btn" data-f="No">👎 Not really</button></div><button class="comment" id="more">💬 What did we miss? (optional)</button><div id="morebox" hidden><textarea id="note" placeholder="What would make this more useful?"></textarea></div><div class="share"><strong>Share your results?</strong><p class="small">Anonymous unless you choose to add contact details below.</p><button class="btn" id="share">Share anonymous results</button><div class="small" id="shareStatus"></div></div><div class="share"><strong>Open to a 10-minute conversation?</strong><p class="small">Optional.</p><div class="contacts"><input id="biz" placeholder="Business name (optional)"><input id="name" placeholder="Your name (optional)"></div><input id="email" type="email" placeholder="Email"><button class="btn" id="contact">Request follow-up</button><div class="small" id="contactStatus"></div></div></div>`;nav.innerHTML='<button class="back" id="restart">Start over</button>';document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.useful=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.classList.remove('sel'));b.classList.add('sel')});more.onclick=()=>morebox.hidden=!morebox.hidden;share.onclick=async()=>{share.disabled=true;shareStatus.className='small';shareStatus.textContent='Sending…';try{await submit(payload('Anonymous',d));shareStatus.className='small ok';shareStatus.textContent='Thank you. Your anonymous results were submitted.'}catch(e){shareStatus.className='small err';shareStatus.textContent='Could not submit. Please try again.'}share.disabled=false};contact.onclick=async()=>{if(!email.value.includes('@')){contactStatus.className='small err';contactStatus.textContent='Enter an email if you want follow-up.';return}contact.disabled=true;contactStatus.textContent='Sending…';try{await submit(payload('Contact Request',d));contactStatus.className='small ok';contactStatus.textContent='Thank you. Your follow-up request was submitted.'}catch(e){contactStatus.className='small err';contactStatus.textContent='Could not submit. Please try again.'}contact.disabled=false};restart.onclick=()=>{S={step:0,services:[],focus:'',problems:[],problem:'',causes:[],workarounds:[],frequency:'',impact:'',useful:''};render()};bar.style.width='100%'}render();
-</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f8f6">
+  <meta name="description" content="A short operational checkup for pet-care providers. Identify a workflow friction point and a practical way to investigate it.">
+  <title>Pawsport Provider Checkup</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #183a38;
+      --muted: #526966;
+      --teal: #126d64;
+      --teal-dark: #0b514b;
+      --mint: #e9f6f1;
+      --cream: #fcf8ed;
+      --line: #cbded8;
+      --surface: #fff;
+      --page: #f4f8f6;
+      --focus: #e59c36;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    button, input, textarea { font: inherit; }
+    button { color: inherit; }
+    .shell { width: min(100%, 760px); margin: 0 auto; padding: 28px 18px 52px; }
+    .card { overflow: hidden; border: 1px solid #dae7e2; border-radius: 24px; background: var(--surface); box-shadow: 0 18px 54px #183a3812; }
+    header { padding: 27px clamp(20px, 5vw, 40px) 24px; background: linear-gradient(118deg, #e7f6ef, #fff9eb 92%); }
+    .brand { display: flex; align-items: center; gap: 10px; color: var(--teal-dark); font-size: 14px; font-weight: 750; letter-spacing: .04em; }
+    .paw { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 11px; background: #fff; font-size: 19px; }
+    h1 { max-width: 600px; margin: 22px 0 7px; font-size: clamp(29px, 6vw, 40px); line-height: 1.12; letter-spacing: -.035em; }
+    .lede { max-width: 570px; margin: 0; color: #3c5b57; font-size: 17px; }
+    .progress-meta { display: flex; justify-content: space-between; gap: 12px; margin-top: 22px; color: #3f605a; font-size: 14px; font-weight: 650; }
+    .track { height: 7px; margin-top: 8px; overflow: hidden; border-radius: 10px; background: #d8e8e1; }
+    .fill { width: 0; height: 100%; border-radius: inherit; background: var(--teal); transition: width .2s ease; }
+    main { min-height: 355px; padding: 30px clamp(20px, 5vw, 40px) 24px; }
+    .eyebrow { margin: 0 0 7px; color: var(--teal); font-size: 13px; font-weight: 800; letter-spacing: .075em; text-transform: uppercase; }
+    h2 { margin: 0; font-size: clamp(22px, 4vw, 28px); line-height: 1.25; letter-spacing: -.02em; }
+    .help { margin: 8px 0 19px; color: var(--muted); }
+    .choices { display: grid; gap: 9px; }
+    .paired { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 17px; }
+    .paired h3 { margin: 0 0 8px; font-size: 15px; }
+    .choice { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 55px; padding: 13px 15px; border: 1.5px solid var(--line); border-radius: 13px; background: white; text-align: left; cursor: pointer; transition: border-color .15s, background .15s, transform .15s; }
+    .choice:hover { border-color: #76a79b; transform: translateY(-1px); }
+    .choice[aria-pressed="true"] { border-color: var(--teal); background: var(--mint); font-weight: 700; }
+    .choice:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .check { display: grid; flex: 0 0 21px; width: 21px; height: 21px; place-items: center; border: 1.5px solid #8eaaa2; border-radius: 6px; background: #fff; color: white; font-size: 14px; }
+    [aria-pressed="true"] .check { border-color: var(--teal); background: var(--teal); }
+    .single .check { border-radius: 50%; }
+    .label-text { flex: 1; }
+    .limit { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+    .nav { display: flex; justify-content: space-between; gap: 12px; padding: 0 clamp(20px, 5vw, 40px) 28px; }
+    .btn { min-height: 47px; padding: 10px 18px; border: 1px solid transparent; border-radius: 11px; font-weight: 750; cursor: pointer; }
+    .btn-primary { background: var(--teal); color: white; }
+    .btn-primary:hover:not(:disabled) { background: var(--teal-dark); }
+    .btn-secondary { border-color: var(--line); background: white; }
+    .btn:disabled { cursor: not-allowed; opacity: .42; }
+    .result { padding-bottom: 8px; }
+    .result-title { margin: 0 0 15px; font-size: clamp(25px, 5vw, 33px); line-height: 1.2; }
+    .result-note { margin: -4px 0 19px; color: var(--muted); }
+    .insight { margin: 12px 0; padding: 16px 17px; border-radius: 14px; }
+    .insight h3 { margin: 0 0 5px; color: #34514c; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+    .insight p { margin: 0; }
+    .insight.problem { background: #fff0e9; }
+    .insight.pattern { background: var(--cream); }
+    .insight.action { background: var(--mint); }
+    .section { margin-top: 24px; padding-top: 21px; border-top: 1px solid #e1ebe7; }
+    .section h3 { margin: 0 0 6px; font-size: 19px; }
+    .section p { margin: 0 0 13px; color: var(--muted); }
+    .feedback-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .feedback { min-height: 42px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; }
+    .feedback[aria-pressed="true"] { border-color: var(--teal); background: var(--mint); font-weight: 700; }
+    details { margin-top: 14px; }
+    summary { color: var(--teal-dark); font-weight: 700; cursor: pointer; }
+    textarea, input[type="text"], input[type="email"] { width: 100%; margin-top: 8px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: white; }
+    textarea { min-height: 86px; resize: vertical; }
+    .notice { margin: 13px 0; padding: 12px 14px; border-radius: 11px; background: #f2f6f4; color: #445e59; font-size: 14px; }
+    .consent { display: flex; align-items: flex-start; gap: 10px; margin: 15px 0 10px; color: #405d57; font-size: 14px; }
+    .consent input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--teal); }
+    .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .status { min-height: 24px; margin-top: 9px; color: var(--teal-dark); font-size: 14px; }
+    .status.error { color: #9c3428; }
+    .privacy { padding: 0 clamp(20px, 5vw, 40px) 25px; color: #55706a; font-size: 13px; }
+    .privacy strong { color: #35554f; }
+    @media (max-width: 600px) { .shell { padding: 10px 8px 28px; } .card { border-radius: 19px; } header { padding-top: 22px; } main { min-height: 320px; } .contact-grid, .paired { grid-template-columns: 1fr; } .nav .btn { flex: 1; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="card">
+      <header>
+        <div class="brand"><span class="paw" aria-hidden="true">🐾</span><span>PAWSPORT PROVIDER CHECKUP</span></div>
+        <h1>Find one workflow worth improving.</h1>
+        <p class="lede">A short checkup for pet-care businesses. Pinpoint an operational friction point and get a practical way to investigate it.</p>
+        <div class="progress-meta"><span id="stepLabel">Step 1 of 6</span><span id="stepHint">About 2 minutes</span></div>
+        <div class="track" role="progressbar" aria-label="Questionnaire progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fill" id="progress"></div></div>
+      </header>
+      <main id="main" tabindex="-1" aria-live="polite"></main>
+      <div class="nav" id="nav"></div>
+      <div class="privacy"><strong>Keep it operational:</strong> Please don’t include pet names, client names, health details, or other sensitive information.</div>
+    </div>
+  </div>
+<script>
+(() => {
+  'use strict';
+  const ENDPOINT = 'https://script.google.com/a/macros/pawsporthq.ca/s/AKfycbwcUX8cT5TxeYA2rF7-NX41fauYxsLKbVqYCx9EtOuCrA3VEaZ3iA4rDU_8K7F4qILS_w/exec';
+  const SERVICES = {
+    grooming: 'Grooming', boarding: 'Boarding', daycare: 'Day care', walking: 'Dog walking',
+    training: 'Training', veterinary: 'Veterinary care'
+  };
+  const PROBLEMS = {
+    grooming: ['No-shows leave empty appointment slots', 'Rescheduling takes too much staff time', 'Instructions are unclear before the visit', 'Pickup timing interrupts the workday', 'Staffing and appointment capacity are hard to balance'],
+    boarding: ['Pet information is missing at check-in', 'Care or medication instructions are hard to find', 'Last-minute changes disrupt the stay', 'Check-in or checkout takes too long', 'Staff search several places for one answer'],
+    daycare: ['Check-in or checkout gets congested', 'Booking changes create extra admin', 'Capacity is hard to judge day to day', 'Care or behaviour information is incomplete', 'Owner questions interrupt staff'],
+    walking: ['Schedule changes disrupt the route', 'Route planning takes too much time', 'Home access details are hard to find', 'Pet instructions are unclear', 'Owner updates interrupt scheduled work'],
+    training: ['Scheduling creates repeated admin', 'Pet history is incomplete at the first session', 'Progress notes are hard to maintain', 'Owner follow-up takes too much time', 'Instructions are difficult to share consistently'],
+    veterinary: ['Call volume interrupts appointments', 'Scheduling and rescheduling take too much time', 'Client information has to be searched or re-entered', 'Follow-up tasks are easy to miss', 'Staff repeat the same intake questions']
+  };
+  const CAUSES = {
+    information: ['Information is collected too late', 'Information exists but is hard to find', 'Information is spread across messages or systems', 'Staff record information differently', 'Information becomes outdated'],
+    scheduling: ['Changes arrive close to the appointment', 'Reminders or confirmations are inconsistent', 'There is no easy way to refill an opening', 'Scheduling is handled manually', 'Staff availability and bookings are tracked separately'],
+    capacity: ['Demand changes quickly', 'Capacity is tracked manually', 'Staffing and capacity are not viewed together', 'Bookings do not show the actual workload', 'The team relies on staff judgment'],
+    communication: ['Customers contact the business through several channels', 'The same question is answered repeatedly', 'Messages are checked by different staff', 'There is no clear owner for follow-up', 'Staff must stop other work to respond'],
+    workflow: ['There are too many manual steps', 'Staff use different processes', 'The current software does not fit the workflow', 'A task depends on one person’s knowledge', 'Work is copied between tools']
+  };
+  const WORKAROUNDS = ['Call or text the customer', 'Search messages or another system', 'Ask another staff member', 'Re-enter information manually', 'Delay the task or service', 'Work around it and continue'];
+  const FREQUENCIES = ['A few times a month', 'About once a week', 'Several times a week', 'Almost every day'];
+  const IMPACTS = ['Staff lose time', 'Customers wait', 'Other work gets delayed', 'We lose usable capacity', 'Owner or manager has to step in', 'Service quality can suffer'];
+  const state = { step: 0, services: [], service: '', problem: '', causeGroup: '', causes: [], workarounds: [], frequency: '', impact: '', useful: '', comment: '' };
+  const main = document.getElementById('main');
+  const nav = document.getElementById('nav');
+  const progress = document.getElementById('progress');
+  const bar = progress.parentElement;
+  let sending = false;
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+  }
+
+  function buttonChoices(items, key, multi = false, limit = Infinity) {
+    const current = state[key];
+    return `<div class="choices ${multi ? '' : 'single'}">${items.map(([value, label]) => {
+      const selected = multi ? current.includes(value) : current === value;
+      return `<button class="choice" type="button" data-key="${key}" data-value="${value}" data-multi="${multi}" data-limit="${limit}" aria-pressed="${selected}"><span class="check" aria-hidden="true">${selected ? '✓' : ''}</span><span class="label-text">${label}</span></button>`;
+    }).join('')}</div>`;
+  }
+
+  function setupChoices() {
+    main.querySelectorAll('.choice').forEach(button => button.addEventListener('click', () => {
+      const { key, value, multi, limit } = button.dataset;
+      if (multi === 'true') {
+        const selected = state[key].includes(value);
+        if (!selected && state[key].length >= Number(limit)) return;
+        state[key] = selected ? state[key].filter(item => item !== value) : [...state[key], value];
+      } else {
+        state[key] = value;
+        if (key === 'problem') state.causeGroup = classifyProblem(value);
+      }
+      render();
+    }));
+  }
+
+  function classifyProblem(problem) {
+    const p = problem.toLowerCase();
+    if (/information|instruction|history|record|find|search|intake/.test(p)) return 'information';
+    if (/no-show|reschedul|booking|schedule|appointment|follow-up|follow up|opening|check-in|checkout|pickup/.test(p)) return 'scheduling';
+    if (/capacity|staffing|workload|route/.test(p)) return 'capacity';
+    if (/call|question|owner|customer|communication|message|update/.test(p)) return 'communication';
+    return 'workflow';
+  }
+
+  function diagnosis() {
+    const causes = state.causes.join(' ').toLowerCase();
+    const group = state.causeGroup || classifyProblem(state.problem);
+    if (/spread across|messages or systems/.test(causes)) return {
+      title: 'Pet information may be fragmented across channels',
+      why: 'Staff appear to be searching several places to complete one task.',
+      test: 'For five days, note every place staff search or copy pet information from.'
+    };
+    if (/hard to find/.test(causes)) return {
+      title: 'Information may exist but be hard to reach',
+      why: 'The friction may come from where information lives, rather than whether it was collected.',
+      test: 'For five days, record what staff searched for and where they eventually found it.'
+    };
+    if (/never collected|collected too late/.test(causes)) return {
+      title: 'Key information may be collected too late',
+      why: 'Staff may need to pause the task to chase details that could be gathered earlier.',
+      test: 'For five days, note what was missing and when it would have been most useful.'
+    };
+    if (/different|inconsisten/.test(causes)) return {
+      title: 'The same task may be handled differently by staff',
+      why: 'Different steps can create repeated work or gaps during handoffs.',
+      test: 'Ask two staff members to map the same task, then compare where their steps differ.'
+    };
+    if (/manual|software|tools|copied/.test(causes)) return {
+      title: 'Manual steps may be driving the extra work',
+      why: 'Staff may be bridging gaps between the workflow and the tools they use.',
+      test: 'For five days, list each step completed outside the main system and why it was needed.'
+    };
+    if (/late|close to|changes arrive/.test(causes)) return {
+      title: 'Late changes may be disrupting planned capacity',
+      why: 'A last-minute change may leave staff with too little time to adjust or refill the opening.',
+      test: 'For five days, note when changes arrive, what work they displace, and whether the slot is reused.'
+    };
+    if (/capacity|demand|staff availability|judgment/.test(causes) || group === 'capacity') return {
+      title: 'Capacity may depend too much on manual judgment',
+      why: 'Demand, staff availability, and actual workload may not be visible together.',
+      test: 'For five days, note each manual capacity check and what information was missing.'
+    };
+    if (/channels|repeatedly|repeat|stop other work|follow-up/.test(causes) || group === 'communication') return {
+      title: 'Customer communication may be interrupting planned work',
+      why: 'Messages and repeat questions may be reaching staff while they are busy with care or appointments.',
+      test: 'For five days, count interruptions by channel and note what task had to pause.'
+    };
+    return {
+      title: 'This workflow may rely on repeated staff work',
+      why: 'The process appears to need staff attention to move each request forward.',
+      test: 'For five days, track each occurrence, the trigger, the workaround, and the time it takes.'
+    };
+  }
+
+  function stepHtml() {
+    if (state.step === 0) return `<p class="eyebrow">Your services</p><h2>What services does your business offer?</h2><p class="help">Choose all that apply. We’ll examine one service at a time.</p>${buttonChoices(Object.entries(SERVICES), 'services', true)}`;
+    if (state.step === 1) return `<p class="eyebrow">Choose a focus</p><h2>Which service should we look at?</h2><p class="help">Choose the one where staff most often need to stop and work around a problem.</p>${buttonChoices(state.services.map(key => [key, SERVICES[key]]), 'service')}`;
+    if (state.step === 2) return `<p class="eyebrow">The problem</p><h2>What keeps going wrong?</h2><p class="help">Choose the issue that happens most often or causes the most disruption.</p><p class="limit">${state.service ? SERVICES[state.service] : ''}</p>${buttonChoices(PROBLEMS[state.service] || [], 'problem', false)}`;
+    if (state.step === 3) return `<p class="eyebrow">Likely causes</p><h2>What usually contributes to it?</h2><p class="help">Select all that seem familiar. There are no right answers.</p>${buttonChoices(CAUSES[state.causeGroup] || CAUSES.workflow, 'causes', true)}`;
+    if (state.step === 4) return `<p class="eyebrow">Staff workarounds</p><h2>What does staff do when this happens?</h2><p class="help">Choose all that apply.</p>${buttonChoices(WORKAROUNDS.map(item => [item, item]), 'workarounds', true)}`;
+    if (state.step === 5) return `<p class="eyebrow">Frequency and impact</p><h2>How often does it happen, and what does it affect?</h2><p class="help">Choose one answer in each group.</p><div class="paired"><section><h3>How often?</h3>${buttonChoices(FREQUENCIES.map(item => [item, item]), 'frequency')}</section><section><h3>Biggest business impact</h3>${buttonChoices(IMPACTS.map(item => [item, item]), 'impact')}</section></div>`;
+    return resultHtml();
+  }
+
+  function resultHtml() {
+    const d = diagnosis();
+    return `<div class="result">
+      <p class="eyebrow">Your checkup result</p>
+      <h2 class="result-title">${d.title}</h2>
+      <p class="result-note">A starting point for investigation, based only on the answers you selected.</p>
+      <div class="insight problem"><h3>Problem you selected</h3><p>${state.problem}</p></div>
+      <div class="insight pattern"><h3>What may contribute</h3><p>${state.causes.join(' · ')}</p><p style="margin-top:7px"><strong>Staff workaround:</strong> ${state.workarounds.join(' · ')}</p></div>
+      <div class="insight pattern"><h3>Frequency and impact</h3><p>${state.frequency} · ${state.impact}</p></div>
+      <div class="insight action"><h3>Check this first</h3><p><strong>${d.test}</strong></p><p style="margin-top:7px">${d.why}</p></div>
+      <section class="section" aria-labelledby="feedback-title">
+        <h3 id="feedback-title">Was this result useful?</h3>
+        <p>Your feedback helps improve this checkup.</p>
+        <div class="feedback-row">${[['Yes', '👍 Yes'], ['Somewhat', '😐 Somewhat'], ['No', '👎 Not really']].map(([v, label]) => `<button class="feedback" type="button" data-useful="${v}" aria-pressed="${state.useful === v}">${label}</button>`).join('')}</div>
+        <details><summary>What did we miss? (optional)</summary><textarea id="comment" maxlength="500" placeholder="Add a brief operational note. Please leave out names and sensitive details.">${escapeHtml(state.comment)}</textarea></details>
+      </section>
+      <section class="section" aria-labelledby="share-title">
+        <h3 id="share-title">Share these answers with Pawsport?</h3>
+        <p>No name or email is included with an anonymous response.</p>
+        <label class="consent"><input type="checkbox" id="anonymousConsent"><span>I agree to share these operational answers anonymously for Pawsport product discovery.</span></label>
+        <button class="btn btn-primary" type="button" id="sendAnonymous">Share anonymous answers</button>
+        <div class="status" id="anonymousStatus" role="status" aria-live="polite"></div>
+      </section>
+      <section class="section" aria-labelledby="follow-title">
+        <h3 id="follow-title">Would you like a 10-minute follow-up?</h3>
+        <p>This option shares your answers and contact details so Pawsport can get in touch.</p>
+        <div class="contact-grid"><input type="text" id="businessName" aria-label="Business name (optional)" maxlength="120" autocomplete="organization" placeholder="Business name (optional)"><input type="text" id="contactName" aria-label="Your name (optional)" maxlength="120" autocomplete="name" placeholder="Your name (optional)"></div>
+        <input type="email" id="email" aria-label="Email address for follow-up" maxlength="254" autocomplete="email" placeholder="Email address">
+        <label class="consent"><input type="checkbox" id="contactConsent"><span>I’m asking Pawsport to contact me and agree to include my contact details with these answers.</span></label>
+        <button class="btn btn-secondary" type="button" id="sendContact">Request follow-up</button>
+        <div class="status" id="contactStatus" role="status" aria-live="polite"></div>
+      </section>
+      <div class="notice">This checkup offers a hypothesis to investigate, not a formal audit or a product recommendation.</div>
+    </div>`;
+  }
+
+  function canContinue() {
+    switch (state.step) {
+      case 0: return state.services.length > 0;
+      case 1: return Boolean(state.service);
+      case 2: return Boolean(state.problem);
+      case 3: return state.causes.length > 0;
+      case 4: return state.workarounds.length > 0;
+      case 5: return Boolean(state.frequency && state.impact);
+      default: return false;
+    }
+  }
+
+  function render() {
+    const lastQuestion = 5;
+    const totalSteps = lastQuestion + 1;
+    const percent = state.step > lastQuestion ? 100 : Math.round((state.step / totalSteps) * 100);
+    document.getElementById('stepLabel').textContent = state.step > lastQuestion ? 'Your result' : `Step ${state.step + 1} of ${totalSteps}`;
+    document.getElementById('stepHint').textContent = state.step > lastQuestion ? 'Your checkup is complete' : 'About 2 minutes';
+    progress.style.width = `${percent}%`;
+    bar.setAttribute('aria-valuenow', String(percent));
+    main.innerHTML = stepHtml();
+    if (state.step <= lastQuestion) {
+      nav.innerHTML = `${state.step ? '<button class="btn btn-secondary" id="back" type="button">Back</button>' : '<span></span>'}<button class="btn btn-primary" id="next" type="button" ${canContinue() ? '' : 'disabled'}>${state.step === lastQuestion ? 'Show my result' : 'Continue'}</button>`;
+      const next = document.getElementById('next');
+      next.addEventListener('click', () => { if (canContinue()) { state.step += 1; render(); main.focus(); } });
+      const back = document.getElementById('back');
+      if (back) back.addEventListener('click', () => { state.step = Math.max(0, state.step - 1); render(); main.focus(); });
+      setupChoices();
+      return;
+    }
+    nav.innerHTML = '<button class="btn btn-secondary" id="restart" type="button">Start over</button>';
+    document.querySelectorAll('[data-useful]').forEach(button => button.addEventListener('click', () => {
+      state.useful = button.dataset.useful;
+      document.querySelectorAll('[data-useful]').forEach(item => item.setAttribute('aria-pressed', String(item.dataset.useful === state.useful)));
+    }));
+    const comment = document.getElementById('comment');
+    comment.addEventListener('input', () => { state.comment = comment.value; });
+    document.getElementById('sendAnonymous').addEventListener('click', () => submit('anonymous'));
+    document.getElementById('sendContact').addEventListener('click', () => submit('contact'));
+    document.getElementById('restart').addEventListener('click', () => {
+      Object.assign(state, { step: 0, services: [], service: '', problem: '', causeGroup: '', causes: [], workarounds: [], frequency: '', impact: '', useful: '', comment: '' });
+      render(); main.focus();
+    });
+  }
+
+  function payload(type) {
+    const d = diagnosis();
+    const data = {
+      submissionType: type === 'contact' ? 'Contact Request' : 'Anonymous',
+      services: state.services.map(key => SERVICES[key]),
+      focus: SERVICES[state.service] || '',
+      problems: [state.problem],
+      primaryProblem: state.problem,
+      causes: state.causes,
+      workarounds: state.workarounds,
+      frequency: state.frequency,
+      impact: state.impact,
+      diagnosis: d.title,
+      useful: state.useful,
+      comment: state.comment.trim()
+    };
+    if (type === 'contact') {
+      data.businessName = document.getElementById('businessName').value.trim();
+      data.contactName = document.getElementById('contactName').value.trim();
+      data.email = document.getElementById('email').value.trim();
+    } else {
+      data.businessName = '';
+      data.contactName = '';
+      data.email = '';
+    }
+    return data;
+  }
+
+  async function submit(type) {
+    if (sending) return;
+    const anonymous = type === 'anonymous';
+    const consent = document.getElementById(anonymous ? 'anonymousConsent' : 'contactConsent');
+    const status = document.getElementById(anonymous ? 'anonymousStatus' : 'contactStatus');
+    if (!consent.checked) { status.className = 'status error'; status.textContent = anonymous ? 'Please agree before sharing anonymous answers.' : 'Please confirm your follow-up request and data sharing.'; return; }
+    if (!anonymous) {
+      const email = document.getElementById('email');
+      if (!email.validity.valid || !email.value.trim()) { status.className = 'status error'; status.textContent = 'Enter a valid email address for follow-up.'; email.focus(); return; }
+    }
+    sending = true;
+    const button = document.getElementById(anonymous ? 'sendAnonymous' : 'sendContact');
+    button.disabled = true;
+    status.className = 'status';
+    status.textContent = 'Sending your response…';
+    const form = new URLSearchParams();
+    Object.entries(payload(type)).forEach(([key, value]) => form.append(key, Array.isArray(value) ? value.join(' | ') : value));
+    try {
+      await fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: form.toString() });
+      status.className = 'status';
+      status.textContent = 'Your submission request was sent. Google Sheets receipt is not confirmed on this page.';
+    } catch (_) {
+      status.className = 'status error';
+      status.textContent = 'We could not send this right now. Please try again later.';
+      button.disabled = false;
+    } finally { sending = false; }
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
